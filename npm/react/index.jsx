@@ -71,6 +71,8 @@ export const queryParams = () => {
     return laravextPageData().query_params;
 }
 
+let visitAbortController = null;
+
 export function visit(
     url,
     options = {}
@@ -91,8 +93,13 @@ export function visit(
         url = laravext.page_data.url_intended ?? url;
     }
 
+    visitAbortController?.abort();
+    const abortController = new AbortController();
+    visitAbortController = abortController;
+
     axios
         .get(url, {
+            signal: abortController.signal,
             headers: {
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 Pragma: "no-cache",
@@ -153,6 +160,23 @@ export function visit(
             }
 
             endProgress();
+        })
+        .catch((error) => {
+            // A newer visit superseded this one; it owns the progress bar now.
+            if (axios.isCancel(error)) {
+                return;
+            }
+
+            endProgress();
+
+            // Error responses (4xx/5xx) and network failures fall back to a full page load,
+            // so the browser shows whatever the server returns for that URL.
+            window.location.href = url;
+        })
+        .finally(() => {
+            if (visitAbortController === abortController) {
+                visitAbortController = null;
+            }
         });
 }
 
@@ -299,7 +323,7 @@ export async function createLaravextSsrApp({
         for (let i = 0; i < strands.length; i++) {
             let strandElement = strands[i];
             const strandComponentPath = strandElement.getAttribute('strand-component');
-            const strandData = JSON.parse(strandElement.getAttribute('strand-data').replace(/'/g, '"'));
+            const strandData = JSON.parse(strandElement.getAttribute('strand-data'));
 
             if (strandComponentPath) {
                 let StrandModule = await strandsResolver(strandComponentPath)
