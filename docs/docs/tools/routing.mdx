@@ -211,7 +211,17 @@ func Create(r *web.Request) *web.Response {
 }
 ```
 
-A route you register yourself, with `route.Get`, finds its page by its URI just the same, as long as `Routes` doesn't register that URI too. It's a common route, so you name it and add middleware as usual:
+To register a single page, like `Route::nexus` does, use `Nexus`. It renders the page with no props when the handler is `nil`, and you chain `Name`, `Middleware`, `Without`, `Where` or `WithHead` onto it. With [localization](./localization.mdx) on, it registers the page's translated routes too, and those methods apply to all of them:
+
+```go
+resources.Laravext.Nexus(route, "/", nil).Name("home")
+
+resources.Laravext.Nexus(route, "/orders/{order}", orders.Show).
+	Name("orders.show").
+	Middleware(auth.Authenticate{})
+```
+
+A route you register yourself, with `route.Get`, finds its page by its URI just the same, as long as `Routes` doesn't register that URI too. It's a common route, so you name it and add middleware as usual, but it isn't localized:
 
 ```go
 resources.Laravext.Routes(route, laravext.Except("/orders"))

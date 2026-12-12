@@ -46,7 +46,7 @@ var Laravext = laravext.New(Nexus, func(cfg *laravext.Config) {
 | [SSR](#ssr) URL | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL` | `http://localhost:13714/render` |
 | [SSR](#ssr) forwarded headers (Go only) | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS` | `Cookie,Accept-Language,User-Agent` |
 
-The rows marked Go only are config keys without an environment variable in PHP. [Route registration method](#route-registration-method), [strand id length](#strand-id-length), [response factory](#response-factory) and [localization](#localization) have no environment variable, and only the PHP package has them.
+The rows marked Go only are config keys without an environment variable in PHP. [Route registration method](#route-registration-method), [strand id length](#strand-id-length) and [response factory](#response-factory) have no environment variable, and only the PHP package has them. [Localization](#localization) reads `APP_LOCALES` and `APP_LOCALE` in both.
 
 ## Root view
 
@@ -379,13 +379,12 @@ Whatever class you configure here is what both the `Laravext` facade and the `ne
 
 ## Localization
 
-:::note[PHP only]
+These settings configure the localized routing of Laravext. If you want to see some examples, check the [Tools/Localization](./tools/localization.mdx) section of this documentation.
 
-Only the PHP package has this setting.
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
-:::
-
-This is an array containing some configurations in case you want to use the localization features of Laravext. This configuration has some comments to briefly explain everything. If you want to see some examples, check the [Tools/Localization](./tools/localization.mdx) section of this documentation.
+This is an array containing some configurations in case you want to use the localization features of Laravext. This configuration has some comments to briefly explain everything.
 
 ```php
     'localization' => [
@@ -426,6 +425,45 @@ This is an array containing some configurations in case you want to use the loca
         'route_localizer' => \Laravext\Localization\RouteLocalizer::class,
     ],
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```go
+laravext.New(Nexus, func(cfg *laravext.Config) {
+	// Whether or not the localized routing feature is enabled.
+	cfg.Localization.Enabled = true
+
+	// The available locales. APP_LOCALES sets them, separated by commas,
+	// falling back to the default locale alone.
+	cfg.Localization.Locales = []string{"en", "pt", "es"}
+
+	// The default locale, whose routes are the pages' own URIs.
+	// APP_LOCALE sets it, falling back to "en".
+	cfg.Localization.DefaultLocale = "en"
+
+	// Whether or not the locale starts the localized URIs, as in /pt/usuarios.
+	// It defaults to true.
+	cfg.Localization.Prefix = true
+
+	// The translation files, at {locale}/{TranslationFile}.json. The name
+	// defaults to "routes".
+	cfg.Localization.Lang = Lang
+	cfg.Localization.TranslationFile = "routes"
+
+	// Translations given as a map, which win over the files.
+	cfg.Localization.Translations = map[string]map[string]string{"pt": {"users": "usuarios"}}
+
+	// The name of a localized route, "" to leave it unnamed. By default,
+	// it's the locale followed by the route's name, as in pt.users.
+	cfg.Localization.RouteName = func(locale, uri, name string) string { return locale + "." + name }
+})
+```
+
+Setting `Enabled`, `Locales` and `Lang` is usually enough. Set the fields one by one, as above, since assigning a whole `laravext.LocalizationConfig` replaces the defaults, turning `Prefix` off unless you set it.
+
+</TabItem>
+</BackendTabs>
 
 ## SSR
 

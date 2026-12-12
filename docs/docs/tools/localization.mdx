@@ -1,15 +1,15 @@
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # Localization
 
-:::note[PHP only]
+Laravext supports native route localization: each page is also registered at its translated URI for every locale other than the default one, such as `/dashboard` at `/pt/painel`. The localized routes are named after the locale, like `pt.dashboard`, and the names and middleware you give a page apply to all of its routes. A page without a translation in a locale gets no route in it.
 
-Localized routing is a feature of the PHP package. Laravel for Go doesn't have it yet.
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
-:::
-
-Laravext supports (ever since version [v1.3.1](https://github.com/ArthurYdalgo/laravext-packagist/releases/tag/v1.3.1)), native route localization.
+Available since version [v1.3.1](https://github.com/ArthurYdalgo/laravext-packagist/releases/tag/v1.3.1).
 Simply change the `'laravext.localization.enabled'` and the `'laravext.localization.locales'` [localization configuration](../configuration.mdx#localization) as you see fit, 
 and the`/lang/[language-key-added-in-config]/routes.php` files with the translations, like so:
 
@@ -111,3 +111,72 @@ return [
 
   </TabItem>
 </Tabs>
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+Turn localization on when you create the package, and give it your locales and the translation files:
+
+`resources/resources.go`:
+
+```go
+//go:embed lang
+var lang embed.FS
+
+var Lang, _ = fs.Sub(lang, "lang")
+
+var Laravext = laravext.New(Nexus, func(cfg *laravext.Config) {
+	cfg.Localization.Enabled = true
+	cfg.Localization.Locales = []string{"en", "pt", "es"}
+	cfg.Localization.Lang = Lang
+})
+```
+
+`APP_LOCALES` and `APP_LOCALE` set the locales and the default locale too, as in PHP. Each locale has a JSON file of URI translations at `{locale}/routes.json`, keyed by the URI without its leading slash (`/` for the root page):
+
+`resources/lang/pt/routes.json`:
+
+```json
+{
+    "dashboard": "painel",
+    "forgot-password": "esqueci-a-senha",
+    "login": "entrar",
+    "reset-password/{token}": "redefinir-senha/{token}",
+    "register": "registrar",
+    "settings/appearance": "configuracoes/aparencia",
+    "settings/profile": "configuracoes/perfil",
+    "settings/password": "configuracoes/senha",
+    "verify-email": "verificar-email"
+}
+```
+
+`cfg.Localization.Translations` takes the translations as a map instead, and wins over the files.
+
+`Routes` localizes the pages it registers, and so does `Nexus`, Go's `Route::nexus`. A route registered with `route.Get` isn't localized:
+
+```go
+resources.Laravext.Routes(route, laravext.Except("/reset-password"))
+resources.Laravext.Nexus(route, "/reset-password/{token}", nil).Name("password.reset")
+// /reset-password/{token} is password.reset, and /pt/redefinir-senha/{token} is pt.password.reset
+```
+
+The other settings:
+
+- `Prefix`, on unless set, starts each localized URI with its locale. Turned off, `/dashboard` is also served at `/painel`.
+- `TranslationFile`, `routes` unless set, is the name of the translation files.
+- `RouteName` returns the name of a localized route, like PHP's `RouteLocalizer`:
+
+```go
+cfg.Localization.RouteName = func(locale, uri, name string) string {
+	return name + "." + locale // dashboard.pt
+}
+```
+
+:::warning
+
+Laravel for Go's router fails at boot when two routes share a URI, so a translation that resolves to the URI of another route stops the application instead of overriding it.
+
+:::
+
+</TabItem>
+</BackendTabs>
