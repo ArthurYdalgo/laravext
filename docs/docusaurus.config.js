@@ -40,6 +40,10 @@ module.exports = {
                     label: "Docs",
                 },
                 {
+                    type: "docsVersionDropdown",
+                    position: "left",
+                },
+                {
                     docsPluginId: "community",
                     type: "doc",
                     position: "right",
@@ -137,8 +141,8 @@ module.exports = {
                     routeBasePath: "/docs",
                     versions: {
                         current: {
-                            label: "Latest (2.0)",
-                            path: 'latest'
+                            label: "Next (unreleased)",
+                            path: 'next'
                         },
                     },
                 },
