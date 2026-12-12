@@ -67,23 +67,23 @@ Only convert inline code to tabbed code blocks where it differs by backend. Name
 | SSR disabled for a request | `laravext.WithoutSSR(r)` |
 | `config/laravext.php` | `LARAVEXT_*` env vars + `laravext.New(fsys, func(cfg *laravext.Config) {...})` |
 
-Env var names don't match between the packages yet:
+Env vars: `laravext-go` uses the PHP names (laravext-go PR #1), so the configuration page shares one table:
 
-| Setting | PHP (`config/config.php`) | Go |
+| Setting | Env var | Notes |
 | --- | --- | --- |
-| Root view | `LARAVEXT_ROOT_VIEW` | `LARAVEXT_ROOT_VIEW` |
-| Version | `LARAVEXT_VERSION` (forced to `fixed-local-version` when `APP_ENV=local`) | `LARAVEXT_VERSION` (falls back to the Vite manifest hash) |
-| Force page visit | `LARAVEXT_FORCE_PAGE_VISIT` | `LARAVEXT_FORCE_PAGE_VISIT` |
-| Case sensitive | `LARAVEXT_ROUTER_IS_CASE_SENSITIVE` | `LARAVEXT_ROUTER_CASE_SENSITIVE` |
-| Route naming | `LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED` | `LARAVEXT_ROUTER_ROUTE_NAMING` |
-| URL intended | `LARAVEXT_ROUTER_URL_INTENDED_IS_ENABLED` | `LARAVEXT_URL_INTENDED` |
-| SSR enabled | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED` | `LARAVEXT_SSR` |
-| SSR URL | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL` (`http://localhost:13714/render`) | `LARAVEXT_SSR_URL` (`http://127.0.0.1:13714/render`) |
-| SSR forwarded headers | config key `ssr.forwarded_headers`, no env | `LARAVEXT_SSR_FORWARDED_HEADERS` |
-| File extensions | config key `file_extensions`, no env | `LARAVEXT_FILE_EXTENSIONS` |
-| Nexus directory | `LARAVEXT_NEXUS_DIRECTORY` | none (the `fs.FS` given to `laravext.New`) |
-| Router cache | `LARAVEXT_ROUTER_CACHE_DRIVER`, `LARAVEXT_ROUTER_CACHE_IS_ENABLED` | none (no cache) |
+| Root view | `LARAVEXT_ROOT_VIEW` | |
+| Version | `LARAVEXT_VERSION` | PHP forces `fixed-local-version` when `APP_ENV=local`. Go falls back to the Vite manifest hash, which is empty with the dev server, so it behaves the same |
+| Force page visit | `LARAVEXT_FORCE_PAGE_VISIT` | |
+| Case sensitive | `LARAVEXT_ROUTER_IS_CASE_SENSITIVE` | |
+| Route naming | `LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED` | |
+| URL intended | `LARAVEXT_ROUTER_URL_INTENDED_IS_ENABLED` | |
+| SSR enabled | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED` | |
+| SSR URL | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL` | Both default to `http://localhost:13714/render` |
+| File extensions | `LARAVEXT_FILE_EXTENSIONS` | Go only. PHP has the `file_extensions` config key but no env var |
+| SSR forwarded headers | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS` | Go only. PHP has the `ssr.forwarded_headers` config key but no env var |
+| Nexus directory | `LARAVEXT_NEXUS_DIRECTORY` | PHP only. Go takes the `fs.FS` given to `laravext.New` |
+| Router cache | `LARAVEXT_ROUTER_CACHE_DRIVER`, `LARAVEXT_ROUTER_CACHE_IS_ENABLED` | PHP only. Go has no cache |
 
-Open decision, before tagging `laravext-go`: rename the Go env vars to the PHP names, so the configuration page can share one table and a `.env` carries over between backends. Until that's decided, the configuration page needs both names per setting.
+Open option: read the two Go-only variables in PHP's `config/config.php` too, so the table has no Go-only rows.
 
 The source of truth for the Go API is `laravext-go`'s `README.md` and package docs. Re-read them before writing: the API may change before the first tag.
