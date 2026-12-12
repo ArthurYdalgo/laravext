@@ -1,4 +1,5 @@
 import Tabs from '@theme/Tabs'
+import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
 
 # File Conventions
@@ -80,9 +81,9 @@ File name: `error.(jsx|tsx|js|ts|vue)`
 
 Example:
 
-<Tabs>
+<FrontendTabs>
 
-<TabItem value="React" label="React">
+<TabItem value="react" label="React">
 
 You might want to use [react-error-boundary](https://www.npmjs.com/package/react-error-boundary) to handle errors in your components. I wanted to keep external libraries to a minimum in the examples, so I've created a simple error boundary component [based on React's documentation](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
 
@@ -149,7 +150,7 @@ export default ErrorBoundary;
   </Tabs>
 
   </TabItem>
-  <TabItem value="Vue" label="Vue">
+  <TabItem value="vue" label="Vue">
 
 You might want to use [vue-error-boundary](https://www.npmjs.com/package/vue-error-boundary) to handle errors in your components. I wanted to keep external libraries to a minimum in the examples, so I've created a simple error boundary component [based on Vue's documentation](https://vuejs.org/error-reference/).
 
@@ -207,7 +208,7 @@ onErrorCaptured((error, vm, info) => {
 </Tabs>
 
   </TabItem>
-</Tabs>
+</FrontendTabs>
 
 ## Loading
 
@@ -215,7 +216,7 @@ Loading UI for a segment and its children. This can be defined in two different 
 
 ### Basic HTML
 
-Defining a `loading.html` will make it's content be used by the [nexus directive](/docs/tools/blade-directives?id=nexus), and it'll be rendered server side (this will be passed in the `server_skeleton` property of the [laravext's nexus property](/docs/concepts/laravext-prop) in a first visit). This is useful to show something to your user while the javascript assets are being loaded to improve the UX.
+Defining a `loading.html` will make it's content be used by the [nexus section](../tools/blade-directives.mdx#nexus-section), and it'll be rendered server side (this will be passed in the `server_skeleton` property of the [laravext's nexus property](/docs/concepts/laravext-prop) in a first visit). This is useful to show something to your user while the javascript assets are being loaded to improve the UX.
 
 ```html
 <div class="your-really-cool-spinner"></div>
@@ -236,4 +237,4 @@ Because using only html can limit how complex your skeleton can be, you can call
 
 Anything between them will be server-side rendered and displayed to the user until the javascript is loaded. Remember that anything in between those two directives will be cleared when the content of the page component is loaded.
 
-You can check more about the conventions in the [Blade Directives section of the documentation](/docs/tools/blade-directives).
+You can check more about the conventions in the [View Directives section of the documentation](../tools/blade-directives.mdx).

@@ -10,7 +10,7 @@ If you published the configuration file, you may add the new [`ssr.forwarded_hea
 
 ### Custom Response Factories
 
-**Likelihood of impact: low.** Only applies if you set [`response_factory`](./configuration.md#response-factory-response_factory) to your own class.
+**Likelihood of impact: low.** Only applies if you set [`response_factory`](./configuration.mdx#response-factory) to your own class.
 
 `ResponseFactory` no longer has a constructor, and no longer reads the request when it's created. If your subclass calls `parent::__construct()`, remove that call. If it reads these properties, update it:
 

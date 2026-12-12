@@ -1,4 +1,5 @@
-import Tabs from '@theme/Tabs'
+import FrontendTabs from '@site/src/components/FrontendTabs'
+import BackendTabs from '@site/src/components/BackendTabs'
 import TabItem from '@theme/TabItem'
 
 # Page
@@ -9,9 +10,9 @@ These examples will mostly focus on how to use the page [file convention](/docs/
 
 This is a rather simple example on how to create a page that fetches data from an API and renders it on the client side. This file is localed at `.resources/js/nexus/(global)/(guest)/our-projects/page.(jsx|tsx|js|ts|vue)`.
 
-<Tabs>
+<FrontendTabs>
 
-<TabItem value="React" label="React">
+<TabItem value="react" label="React">
 
 `page.jsx`:
 
@@ -71,7 +72,7 @@ export default () => {
 ```
 
   </TabItem>
-  <TabItem value="Vue" label="Vue">
+  <TabItem value="vue" label="Vue">
 
 `page.vue`:
 
@@ -120,15 +121,15 @@ onMounted(async () => {
 ```
 
   </TabItem>
-</Tabs>
+</FrontendTabs>
 
 ## Page with Server Side Fetching
 
-This is a rather simple example on how to create a page that renders data that was server-side fetched, and sent as a prop to this page. This file is localed at `.resources/js/nexus/(global)/(guest)/our-teams/page.(jsx|tsx|js|ts|vue)`. This example also includes how you could do it in your `web.php` file. For the sake of simplicity, a closure is being used instead of using a controller, but organize your code as you see fit.
+This is a rather simple example on how to create a page that renders data that was server-side fetched, and sent as a prop to this page. This file is localed at `.resources/js/nexus/(global)/(guest)/our-teams/page.(jsx|tsx|js|ts|vue)`. It also shows the route that sends the prop. For the sake of simplicity, a closure is being used instead of using a controller, but organize your code as you see fit.
 
-<Tabs>
+<FrontendTabs>
 
-<TabItem value="React" label="React">
+<TabItem value="react" label="React">
 
 `page.jsx`:
 
@@ -161,7 +162,7 @@ export default () => {
 ```
 
   </TabItem>
-  <TabItem value="Vue" label="Vue">
+  <TabItem value="vue" label="Vue">
 
 `page.vue`:
 
@@ -189,8 +190,14 @@ const { teams } = nexusProps();
 </template>
 ```
 </TabItem>
+</FrontendTabs>
 
-<TabItem value="web.php" label="web.php">
+The route that sends the `teams` prop:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`routes/web.php`:
 
 ```php
 use App\Models\Team;
@@ -205,6 +212,37 @@ Route::get('our-teams', function () {
 })->name('our-teams');
 ```
 
-  </TabItem>
-  
-</Tabs>
+</TabItem>
+<TabItem value="go" label="Go">
+
+`routes/web.go`:
+
+```go
+resources.Laravext.Routes(route, laravext.Handle("/our-teams", teams.Index))
+```
+
+`handlers/teams/teams.go`:
+
+```go
+package teams
+
+import (
+	"github.com/arthurydalgo/laravext-go"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+	teams, err := model.Query[models.Team]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return laravext.Render(laravext.Props{"teams": teams})
+}
+```
+
+</TabItem>
+</BackendTabs>

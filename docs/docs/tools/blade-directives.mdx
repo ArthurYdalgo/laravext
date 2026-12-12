@@ -1,13 +1,20 @@
 import Tabs from '@theme/Tabs'
+import FrontendTabs from '@site/src/components/FrontendTabs'
+import BackendTabs from '@site/src/components/BackendTabs'
 import TabItem from '@theme/TabItem'
 
-# Blade Directives 
+# View Directives
 
-Laravext offers some blade directives to be used in your project.
+The root view marks where Laravext renders the page, the strands and the data the client needs to boot. In Blade you do it with directives, and in a Laravel for Go view with template fields and functions.
 
-## @nexus
+## Nexus section
 
-The `@nexus` directive is used to define where the content of the `page.(jsx|tsx|js|ts|vue)` files (an all the outer file conventions) will be rendered. Assuming you have a `./resources/views/layouts/app.blade.php` blade view (with a `@yield('content')` inside it), and a `./resources/views/sections/app.blade.php` you should use the `@nexus` directive like this:
+The nexus section is where the content of the `page.(jsx|tsx|js|ts|vue)` files (and all the outer file conventions) will be rendered.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+Assuming you have a `./resources/views/layouts/app.blade.php` blade view (with a `@yield('content')` inside it), and a `./resources/views/sections/app.blade.php` you should use the `@nexus` directive like this:
 
 ```html
 @extends('layouts.app')
@@ -18,9 +25,86 @@ The `@nexus` directive is used to define where the content of the `page.(jsx|tsx
 @endsection
 ```
 
-## @startNexus and @endNexus
+</TabItem>
+<TabItem value="go" label="Go">
 
-As mentioned before in the [Concepts/File Conventions/Loading](/docs/concepts/file-conventions#loading) section of this documentation, you might need more complex server side skeletons to be rendered while the javascript is being loaded (assuming you don't want to use [the Javascript Runtime SSR](/docs/server-side-rendering#javascript-runtime)), so you can use the `@startNexus` and `@endNexus` directives to define where the content of the `page.(jsx|tsx|js|ts|vue)` files (an all the outer file conventions) will be rendered. Assuming you have a `./resources/views/layouts/app.blade.php` blade view (with a `@yield('content')` inside it), and a `./resources/views/sections/app.blade.php` you should use the `@startNexus` and `@endNexus` directives like this:
+The root view is a Laravel for Go view (`resources/views/app.html` by default), and `{{.Nexus}}` renders the nexus section, with the page's `loading.html` skeleton inside:
+
+```html
+<body>
+    {{.Nexus}}
+    {{.Scripts}}
+</body>
+```
+
+:::note[Go only]
+
+The root view receives the page too, for its own use:
+
+| Field | Content |
+| --- | --- |
+| `.Nexus` | The nexus section, with the page's skeleton inside |
+| `.NexusStart`, `.NexusEnd` | Its tags, to put your own skeleton between them |
+| `.Scripts` | The script that sets `window.__laravext` |
+| `.Head` | The head tags from the [`head` package](https://laravel.com/go/docs/head) |
+| `.Page`, `.PageData`, `.Props`, `.SharedProps` | The page data |
+| `.Data` | What handlers and middleware passed with `laravext.ViewData(r, key, value)` |
+
+:::
+
+</TabItem>
+</BackendTabs>
+
+## Page data script
+
+The client reads the page data (props, shared props, route and query parameters, etc.) from a script in the root view, so it must be rendered before your javascript.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+The `@laravextScripts` directive creates a `window.__laravext` variable with the page data:
+
+```html
+<body>
+    @yield('content')
+
+    @laravextScripts
+    @vite(['resources/js/app.jsx'])
+</body>
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`{{.Scripts}}` renders the script that creates the `window.__laravext` variable:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    {{vite "resources/css/app.css"}}
+    {{.Head}}
+</head>
+<body>
+    {{.Nexus}}
+    {{.Scripts}}
+    {{viteReactRefresh}}
+    {{vite "resources/js/app.jsx"}}
+</body>
+</html>
+```
+
+</TabItem>
+</BackendTabs>
+
+## Custom skeleton
+
+As mentioned before in the [Concepts/File Conventions/Loading](../concepts/file-conventions.mdx#loading) section of this documentation, you might need more complex server side skeletons to be rendered while the javascript is being loaded (assuming you don't want to use [the Javascript Runtime SSR](../server-side-rendering.mdx#javascript-runtime)). You can open and close the nexus section yourself and put the skeleton in between, and the content of the `page.(jsx|tsx|js|ts|vue)` files (and all the outer file conventions) will replace it.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+Assuming you have a `./resources/views/layouts/app.blade.php` blade view (with a `@yield('content')` inside it), and a `./resources/views/sections/app.blade.php` you should use the `@startNexus` and `@endNexus` directives like this:
 
 ```html
 @extends('layouts.app')
@@ -37,11 +121,37 @@ As mentioned before in the [Concepts/File Conventions/Loading](/docs/concepts/fi
 @endsection
 ```
 
-Once again... Remember that anything in between those two directives will be cleared when the content of the page component is loaded.
+</TabItem>
+<TabItem value="go" label="Go">
 
-## @strand
+Use `{{.NexusStart}}` and `{{.NexusEnd}}`. Handlers pass the data the skeleton needs with `laravext.ViewData`, and the view reads it from `.Data`:
 
-You can use the @strand('Path/To/Component') directive alongside a @nexus, which will use the name as a path to find a React/Vue component inside the resources/js/strands (which is customizable at the `createLaravextApp`/`createLaravextSsrApp` functions). The first parameter is the `path/to/the/component`, and the second one is `['any' => 'data', 'you' => 'might need']`
+```html
+<body>
+    {{.NexusStart}}
+        {{with index .Data "user"}}
+            <h1 class="text-xl font-bold text-gray-800 dark:text-gray-200">Welcome back, {{.Name}}</h1>
+        {{else}}
+            <h1 class="text-xl font-bold text-gray-800 dark:text-gray-200">Welcome, stranger</h1>
+        {{end}}
+    {{.NexusEnd}}
+    {{.Scripts}}
+</body>
+```
+
+</TabItem>
+</BackendTabs>
+
+Once again... Remember that anything in between the start and the end of the section will be cleared when the content of the page component is loaded.
+
+## Strands
+
+A strand is a React/Vue component rendered alongside the nexus, outside of the page. Laravext uses its name as a path to find it inside `resources/js/strands` (which is customizable at the `createLaravextApp`/`createLaravextSsrApp` functions), and passes it the data you give it as props.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+The first parameter of `@strand('Path/To/Component')` is the `path/to/the/component`, and the second one is `['any' => 'data', 'you' => 'might need']`:
 
 ```html
 @extends('layouts.app')
@@ -60,11 +170,30 @@ Both parameters are evaluated when the view is rendered, so you can pass any PHP
 
 :::
 
+</TabItem>
+<TabItem value="go" label="Go">
+
+Strands are view functions. `strand` takes the `path/to/the/component`, then the data: one value, or names and values in pairs:
+
+```html
+<body>
+    {{strand "PrivacyToggle" "initialState" (index .Data "privacy")}}
+
+    {{.Nexus}}
+    {{.Scripts}}
+</body>
+```
+
+The data is JSON with `<`, `>`, `&` and `'` escaped, then HTML-escaped into the `strand-data` attribute, so quotes or HTML in it won't break the markup.
+
+</TabItem>
+</BackendTabs>
+
 For some context, here's the component:
 
-<Tabs>
+<FrontendTabs>
 
-<TabItem value="React" label="React">
+<TabItem value="react" label="React">
 
 <Tabs>
 
@@ -119,7 +248,7 @@ export default usePrivacy;
 </Tabs>
 
   </TabItem>
-  <TabItem value="Vue" label="Vue">
+  <TabItem value="vue" label="Vue">
 
 <Tabs>
 
@@ -171,12 +300,15 @@ export const privacy = reactive({
 </Tabs>
 
   </TabItem>
-</Tabs>
+</FrontendTabs>
 
 
-## @startStrand and @endStrand
+## Strands with a skeleton
 
-Similar to `@strand` and `@startNexus` and `@endNexus`, you can use the `@startStrand` and `@endStrand` directives to create a section where it will render  a React/Vue component inside the resources/js/strands (which is customizable at the `createLaravextApp`/`createLaravextSsrApp` functions). The first parameter is the `path/to/the/component`, and the second one is `['any' => 'data', 'you' => 'might need']`, just like the `@strand` directive. The difference is that you can use the `@startStrand` and `@endStrand` directives to insert a more complex server skeleton that will be displayed while the javascript is loading.
+Like the nexus [custom skeleton](#custom-skeleton), you can open and close a strand yourself to insert a more complex server skeleton that will be displayed while the javascript is loading. It takes the same component path and data as a [strand](#strands).
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 ```html
 @extends('layouts.app')
@@ -197,20 +329,36 @@ Similar to `@strand` and `@startNexus` and `@endNexus`, you can use the `@startS
 @endsection
 ```
 
+</TabItem>
+<TabItem value="go" label="Go">
+
+```html
+<body>
+    {{startStrand "NavBar" "initialState" (index .Data "privacy")}}
+        <nav class="text-xl font-bold text-gray-800 dark:text-gray-200">
+            <!-- Your navigation here -->
+        </nav>
+    {{endStrand}}
+</body>
+```
+
+</TabItem>
+</BackendTabs>
+
 ## Overview 
 
-In the end, depending on how/which directives you use, your overall blade structure might look like one of these illustrations:
+In the end, depending on how you render the nexus, your overall Blade structure might look like one of these illustrations:
 
-### @nexus
+### With a nexus section
 <a
 href="/images/illustrations/nexus-inside-section-inside-layout.jpg" target="_blank">
 <img src="/images/illustrations/nexus-inside-section-inside-layout.jpg" alt="image" style={{width: '700px'}}/>
 </a>
 
-### @startNexus and @endNexus
+### With a custom skeleton
 <a
 href="/images/illustrations/start-and-end-nexus-inside-section-inside-layout.jpg" target="_blank">
 <img src="/images/illustrations/start-and-end-nexus-inside-section-inside-layout.jpg" alt="image" style={{width: '700px'}}/>
 </a>
 
-Just a reminder that the view file can be customized not only in the config file, but also in a more granular way, as shown in the [Tools/Routing](/docs/tools/routing) section.
+Just a reminder that the view file can be customized not only in the config file, but also in a more granular way, as shown in the [Tools/Routing](./routing.mdx) section.

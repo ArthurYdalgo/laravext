@@ -1,0 +1,477 @@
+import BackendTabs from '@site/src/components/BackendTabs'
+import TabItem from '@theme/TabItem'
+
+# Nexus Response
+
+Similar to [Inertia.js' Responses](https://inertiajs.com/responses), the nexus response is a way to render a root view containing a [nexus section](./blade-directives.mdx#nexus-section). Here's an example of how to use it (for the sake of simplicity, I won't use a controller):
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`Laravext::nexus($page = null, $props = [])`
+
+```php
+use Illuminate\Support\Facades\Route;
+use Laravext\Laravext;
+
+/**
+ * The example below shows how you can use laravext in a traditional way, as a response to a route, much like you would with Inertia.js.
+ */
+Route::get('books', function($slug){
+    // Some code that needs to be executed server side
+    $books = Http::withHeaders([
+        'Authorization' => 'some-token'
+    ])->get('https://external-service.com/api/books')->json();
+
+    // Using the Laravext facade...
+    return Laravext::nexus('path/to/page.(jsx|tsx|js|ts|vue)', compact('books'))->rootView('books.display')->render();
+
+    // or nexus helper function, you can render a view with the defined props
+    return nexus('path/to/page.(jsx|tsx|js|ts|vue)' compact('books'))->rootView('books.display')->render();
+
+})->name('books');
+```
+
+You might have noticed the `rootView` chained method. This method is used to define the view that will be rendered. If you don't define it, the default view set in the configuration file will be used. The `render` method will render the view with the props you've defined.
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`laravext.Render(props laravext.Props, opts ...laravext.Option)`
+
+```go
+package books
+
+import (
+	"github.com/arthurydalgo/laravext-go"
+	"go.laravel.com/web"
+)
+
+func Index(r *web.Request) *web.Response {
+	// Some code that needs to be executed server side
+	books, err := fetchBooks(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return laravext.Render(laravext.Props{"books": books},
+		laravext.WithPage("path/to/page.(jsx|tsx|js|ts|vue)"),
+		laravext.WithRootView("books.display"),
+	)
+}
+```
+
+The options after the props change the response, like `laravext.WithRootView`, which sets the view that will be rendered. If you don't set it, the default view set in the configuration will be used. `Render` needs `laravext.Middleware` on the route (it's appended to the web group in `bootstrap/app.go`), and fails the response with a 500 error without it.
+
+</TabItem>
+</BackendTabs>
+
+The other options are explained below, after the next topic.
+
+## No need to repeat yourself
+
+Let's say that you registered the nexus at the beginning of your routes file, there is a page convention in a path that creates a `/our-teams` route, and you declared your own route for `our-teams` after that. You don't need to specify the path to the page, because Laravext knows which page convention created that uri, so you can just send the props, like so:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```php
+use App\Models\Team;
+use Illuminate\Support\Facades\Route;
+
+Route::laravext();
+
+Route::get('our-teams', function () {
+    $teams = Team::all();
+
+    return nexus(props: compact('teams'))->render();
+})->name('our-teams');
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```go
+// routes/web.go
+resources.Laravext.Routes(route, laravext.Handle("/our-teams", teams.Index))
+
+// handlers/teams/teams.go
+func Index(r *web.Request) *web.Response {
+	teams, err := model.Query[models.Team]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return laravext.Render(laravext.Props{"teams": teams})
+}
+```
+
+A route registered on its own, with `route.Get("/our-teams", teams.Index)`, finds its page by its URI just the same, as long as `Routes` doesn't register that URI too. Check [Routes with their own handler](./routing.mdx#routes-with-their-own-handler).
+
+</TabItem>
+</BackendTabs>
+
+Sure, you can specify the path to the page parameter if you want to, or if you want to use another file to be used as the page convention.
+
+## Root view
+
+You can use this to define which view will be rendered. If you don't define it, the default view set in the [configuration](../configuration.mdx#root-view) will be used.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```php
+return nexus()->rootView('admin')->render();
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```go
+return laravext.Render(nil, laravext.WithRootView("admin"))
+```
+
+</TabItem>
+</BackendTabs>
+
+## Route parameters
+
+This is used to define the route parameters that will be passed to the view. They'll be merged with any previously existing route parameters. This data will be available in the [laravext prop](../concepts/laravext-prop.mdx).
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```php
+return nexus()->withRouteParams(['team' => $team->id])->render();
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```go
+return laravext.Render(nil, laravext.WithRouteParams(map[string]string{"team": r.PathValue("team")}))
+```
+
+</TabItem>
+</BackendTabs>
+
+## Query parameters
+
+This is used to define the query parameters that will be passed to the view. They'll be merged with any previously existing query parameters. This data will be available in the [laravext prop](../concepts/laravext-prop.mdx).
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```php
+return nexus()->withQueryParams(['page' => 2])->render();
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```go
+return laravext.Render(nil, laravext.WithQueryParams(map[string]any{"page": 2}))
+```
+
+</TabItem>
+</BackendTabs>
+
+## Props
+
+This is used to define the props that will be passed to the page. They'll be merged with any previously defined props.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`withProps($props = [])` can be used in place of the `props` parameter.
+
+```php
+return nexus()->withProps(compact('teams'))->render();
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+Props are the first argument of `laravext.Render`:
+
+```go
+return laravext.Render(laravext.Props{"teams": teams})
+```
+
+</TabItem>
+</BackendTabs>
+
+## Shared props
+
+This is used to define the shared props that will be passed to the page. They'll be merged with any previously defined shared props. Check [Tools/Shared Props](./shared-props.md) for more information.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```php
+return nexus()->withSharedProps(['notifications' => $notifications])->render();
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`laravext.Middleware.Share` returns the shared props of every page. Middleware and handlers add more with `laravext.Share`:
+
+```go
+laravext.Share(r, "notifications", notifications)
+
+return laravext.Render(nil)
+```
+
+</TabItem>
+</BackendTabs>
+
+## HTML skeleton
+
+This is used to define the html skeleton that will be rendered while the javascript is loading up. It'll override any previously defined html skeleton from a file convention.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```php
+use App\Models\Article;
+use Illuminate\Support\Facades\Route;
+
+Route::get('', function () {
+    $articles = Article::latest()->paginate(10);
+
+    $server_skeleton = view('partials.articles', compact('articles'))->render();
+
+    return nexus()
+    ->withHtmlSkeleton($server_skeleton)
+    ->render();
+
+})->name('home');
+
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```go
+func Index(r *web.Request) *web.Response {
+	articles, err := model.Query[models.Article]().Latest("created_at").Limit(10).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	skeleton, err := view.Render(r, "partials.articles", articles)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return laravext.Render(nil, laravext.WithSkeleton(template.HTML(skeleton)))
+}
+```
+
+`laravext.WithSkeleton` takes a `template.HTML`, so it's rendered as is. Never pass it text from users without escaping it.
+
+</TabItem>
+</BackendTabs>
+
+## View skeleton
+
+Similar to the [HTML skeleton](#html-skeleton), this renders a view as the skeleton. You pass the view which will be used and any data you need.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`withViewSkeleton($view, $props = [])` follows the same `"path.to.view"` convention from Laravel. Props sent to the nexus or previously set as shared data will be available in this view by default (unless you override them by setting data with the same name as previously defined ones).
+
+```php
+use App\Models\Article;
+use Illuminate\Support\Facades\Route;
+
+Route::get('{article:slug}', function (Article $article) {
+
+    $article->append(['user_has_bookmarked', 'user_reactions']);
+
+    return nexus(props: compact('article')) // this prop will be available in the 'partials.article' view mentioned below
+        ->withViewSkeleton('partials.article', [
+            'other' => 'props' // just an example
+            'you_might' => 'need'
+        ]) // the $article variable will be available in the view by default
+        ->withHeadTitle($article->title)
+        ->render();
+
+})->name('article');
+
+```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`laravext.WithViewSkeleton(name, data)` renders the view `name` with `data`, using Laravel for Go's view names (`partials.article` is `resources/views/partials/article.html`).
+
+```go
+func Show(r *web.Request) *web.Response {
+	article, err := model.FromRoute[models.Article](r, "article")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	head.Merge(r, head.Head{Title: article.Title})
+
+	return laravext.Render(laravext.Props{"article": article},
+		laravext.WithViewSkeleton("partials.article", article),
+	)
+}
+```
+
+The view receives only `data`, not the props, so pass it whatever it needs.
+
+</TabItem>
+</BackendTabs>
+
+## Head
+
+This is used to define the head data (title, description, meta tags) that the root view can use.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`withHead(string|int|array $name, $value = null)` sets the `$head` variable inside the view files. You can send it as either an array or pass a string as the name of the attribute and the value as the second parameter.
+
+```php
+return nexus(props: compact('books'))
+
+    ->withHead('og_image', 'https://example.com/example_og_image.jpg')
+    ->withHead('og_description', 'This is an example for the og:description meta tag')
+    // or
+    ->withHead([
+        'og_image' => 'https://example.com/example_og_image.jpg',
+        'og_description' => 'This is an example for the og:description meta tag'
+    ])
+    ->render();
+```
+
+`withHeadTitle($title)` and `withHeadDescription($description)` are shortcuts for the `withHead` method. They are used to define the title and description of the page, respectively.
+
+```php
+return nexus(props: compact('books'))
+    ->withHeadTitle('Books')
+    ->withHeadDescription('A list of books')
+    ->render();
+```
+
+They will be available in the view inside the `$head` variable, like so:
+
+```php
+
+<title>{{ @$head['title'] ?? config('app.name', 'Laravel') }}</title>
+<meta name="description" content="{{ @$head['description'] ?? 'Default description' }}">
+<meta property="og:description" content="{{ @$head['og_description'] ?? 'Default og:description' }}">
+<meta property="og:image" content="{{ @$head['og_image'] ?? 'https://example.com/default_og_image.jpg' }}">
+
+```
+
+These are completely optional, and you may or not use them as you see fit. Remember to not send a variable named `head` in the props, as it will override the head data set via these methods, if you're using them.
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+Laravel for Go's [`head` package](https://laravel.com/go/docs/head) builds the head, and the root view renders it with `{{.Head}}`. Handlers merge what depends on the request:
+
+```go
+head.Merge(r, head.Head{
+	Title:       "Books",
+	Description: "A list of books",
+	Images:      []head.Image{{URL: "https://example.com/example_og_image.jpg"}},
+})
+
+return laravext.Render(laravext.Props{"books": books})
+```
+
+The Open Graph and Twitter tags fall back to the title, description and images, so you don't set them twice.
+
+</TabItem>
+</BackendTabs>
+
+## File conventions
+
+You can also choose the [file conventions](../concepts/file-conventions.mdx) used for the page that will be rendered, passing the `path/to/the/convention/you/want/to/use/convention.(jsx|tsx|js|ts|vue)`.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+- `withLayout($layout)`
+- `withMiddleware($middleware)`
+- `withError($error)`
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+- `laravext.WithPage(path)`
+- `laravext.WithLayout(path)`
+- `laravext.WithMiddleware(path)`
+- `laravext.WithError(path)`
+- `laravext.WithoutConventions()`, so only the conventions given as options apply
+
+```go
+return laravext.Render(props,
+	laravext.WithLayout("(app)/settings/layout.jsx"),
+	laravext.WithError("(app)/error.jsx"),
+)
+```
+
+The paths are relative to the nexus directory.
+
+</TabItem>
+</BackendTabs>
+
+## Macros
+
+:::note[PHP only]
+
+Macros come from Laravel's `Macroable` trait, which only the PHP package has.
+
+:::
+
+You can also create your own macros for the nexus response if you want to chain a custom method you might use a lot, like setting a head parameter. You can add it in you `App\Providers\AppServiceProvider` (or create a new service provider for it, it's your call) like so:
+
+```php
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use Laravext\ResponseFactory;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // The ResponseFactory accepts macros, so you can add your own methods to it and chain them
+        // before rendering the response.
+        ResponseFactory::macro('withHeadOgImage', function ($og_image) {
+            return $this->withHead(compact('og_image'));
+            // or 
+            // return $this->withHead('og_image', $og_image);
+        });
+    }
+}
+```
+
+now you can use it like so:
+
+```php
+return nexus(props: compact('books'))
+    ->withHeadOgImage('https://example.com/og_image.jpg')
+    ->render();
+```

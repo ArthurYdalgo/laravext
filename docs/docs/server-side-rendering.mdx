@@ -1,4 +1,4 @@
-import Tabs from '@theme/Tabs'
+import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
 
 # Server Side Rending
@@ -13,7 +13,7 @@ The blade engine based is quite similar to how you'd traditionally render a blad
 
 ## Blade Engine Based
 
-The blade engine based methods you can use are througly explained in the [Tools/Blade Directives/@startNexus and @endNexus](/docs/tools/blade-directives?id=startnexus-and-endnexus), [Tools/Blade Directives/@startStrand and @endStrand](/docs/tools/blade-directives?id=startstrand-and-endstrand), [Tools/Nexus Response/withViewSkeleton](/docs/tools/nexus-response#withviewskeletonview-props--) and [Tools/Nexus Response/withHtmlSkeleton](/docs/tools/nexus-response#withhtmlskeletonhtml_skeleton) sections of this documentation.
+The view based methods you can use are througly explained in the [Tools/View Directives/Custom skeleton](./tools/blade-directives.mdx#custom-skeleton), [Tools/View Directives/Strands with a skeleton](./tools/blade-directives.mdx#strands-with-a-skeleton), [Tools/Nexus Response/View skeleton](./tools/nexus-response.mdx#view-skeleton) and [Tools/Nexus Response/HTML skeleton](./tools/nexus-response.mdx#html-skeleton) sections of this documentation.
 
 ## Javascript Runtime
 
@@ -75,7 +75,7 @@ You'll then need to create a file, like `ssr.(js|jsx|ts|tsx)` in your `resources
 
 The `window` object will contain the `__laravext` object, which will contain all the attributes mentioned in the [Concepts/Laravext Prop](/docs/concepts/laravext-prop) section of this doc, such as the file conventions, props, etc. The `cookies` object will contain the cookies sent by the client, so if you use it for something, like for example to keep track of unauthenticated users' language preference, you can use it here (the examples below show how to use it for internationalization using the `i18next`/`vue-i18n` libraries).
 
-The `createLaravextSsrApp` function will receive an object with the following mandatory attributes (assuming you'll make use of the `@nexus` and `@strand` [blade directives](/docs/tools/blade-directives)):
+The `createLaravextSsrApp` function will receive an object with the following mandatory attributes (assuming you'll make use of the `@nexus` and `@strand` [view directives](./tools/blade-directives.mdx)):
 
 -   `nexusResolver`: A function that will receive the name of the nexus component and must return the component. You can use the `resolveComponent` function from the `@laravext/react/tools` or `@laravext/vue3/tools` to help you with that.
 -   `strandsResolver`: A function that will receive the name of the strand component and must return the component. You should use the same `resolveComponent` function as above.
@@ -84,9 +84,9 @@ The `createLaravextSsrApp` function will receive an object with the following ma
 
 There're some optional attributes included in the examples below that either commented or have comments explaining what they do. You can use them to set up global variables, internationalization, cookies, etc.
 
-<Tabs>
+<FrontendTabs>
 
-<TabItem value="React" label="React">
+<TabItem value="react" label="React">
 
 `ssr.jsx`:
 
@@ -193,7 +193,7 @@ serve(({ window, cookies }) =>
 ```
 
   </TabItem>
-  <TabItem value="Vue" label="Vue">
+  <TabItem value="vue" label="Vue">
 
 `ssr.js`:
 
@@ -300,7 +300,7 @@ serve(({ window, cookies }) =>
 ```
 
   </TabItem>
-</Tabs>
+</FrontendTabs>
 
 ### Updating you npm script
 

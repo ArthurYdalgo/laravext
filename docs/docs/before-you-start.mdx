@@ -1,4 +1,4 @@
-import Tabs from '@theme/Tabs'
+import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
 
 # Before you start 
@@ -43,8 +43,8 @@ If I'm showing some code that wouldn't vary much between those libraries/framewo
 If the example is **too** specific, such as a component/page/etc, I will show implementations on all of them, like the example below:
 
 
-<Tabs>
-  <TabItem value="React" label="React">
+<FrontendTabs>
+  <TabItem value="react" label="React">
 
   `page.jsx`:
 
@@ -62,7 +62,7 @@ export default ({laravext}) => {
 ```
 
   </TabItem>
-  <TabItem value="Vue" label="Vue">
+  <TabItem value="vue" label="Vue">
 
 `page.vue`:
 
@@ -80,7 +80,7 @@ const { laravext } = defineProps(['laravext'])
 ```
 
   </TabItem>
-</Tabs>
+</FrontendTabs>
 
 
 Please submit a PR if you think that an example is not clear enough and you believe it could be improved.
