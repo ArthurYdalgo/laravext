@@ -56,8 +56,7 @@ You can use the @strand('Path/To/Component') directive alongside a @nexus, which
 
 :::note
 
-While this package was being developed, it was noticed that if a `@strand` directive was placed in a layout blade view, any parameter passed to it was cached, 
-so avoid using it in a layout blade view if you're passing any props to it. An example was that a date would always be "stuck" in the date when the project created cached view files
+Both parameters are evaluated when the view is rendered, so you can pass any PHP expression to them (variables, function calls, arrays with as many keys as you need), and it's safe to use `@strand` in layouts and cached views. The data is JSON encoded and escaped inside the `strand-data` attribute, so quotes or HTML in it won't break the markup.
 
 :::
 

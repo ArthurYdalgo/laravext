@@ -137,7 +137,7 @@ module.exports = {
                     routeBasePath: "/docs",
                     versions: {
                         current: {
-                            label: "Latest (1.0)",
+                            label: "Latest (2.0)",
                             path: 'latest'
                         },
                     },

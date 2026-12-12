@@ -22,7 +22,9 @@ By default, the router is case insensitive (`env('LARAVEXT_ROUTER_IS_CASE_SENSIT
 
 ## Route cache driver (route_cache_driver) 
 
-By default the route cache driver is set to `env('LARAVEXT_ROUTER_CACHE_DRIVER', env('CACHE_DRIVER', 'file'))`. This is used to cache the directory structure, and also data about the URIs (conventions, root views, etc) so you [don't have to repeat yourself](/docs/tools/nexus-response#no-need-to-repeat-yourself). You can change it to any cache driver you want, as long as IT'S NOT `array`, as the conventions will be lost if you cache the routes using the `php artisan optimize` or the `php artisan route:cache`.
+By default the route cache driver is set to `env('LARAVEXT_ROUTER_CACHE_DRIVER', env('CACHE_DRIVER', 'file'))`. This is used to cache the routing tree parsed from the [nexus directory](#nexus-directory-nexus_directory), so it doesn't have to be read from the filesystem on every request. If that cache is cleared, the tree is parsed again.
+
+The conventions of each route (page, layout, middleware, error, server skeleton and root view) are not stored in this cache: they're stored in the route itself, so they're kept by `php artisan route:cache`/`php artisan optimize` and aren't affected by `php artisan cache:clear`. That's also how a route you declare after a `Route::laravext()` for the same URI knows which conventions to use, so you [don't have to repeat yourself](/docs/tools/nexus-response#no-need-to-repeat-yourself).
 
 ## Route cacher is enabled (route_cacher_is_enabled) 
 
@@ -97,6 +99,11 @@ class CustomResponseFactory extends ResponseFactory
 ```
 
 Any public method on `ResponseFactory` can be overridden this way (e.g. `page_data()`, `render()`, `share()`, etc.), so you have full control over the response lifecycle if the default behavior doesn't fit your needs.
+
+The factory is bound as a scoped instance, so a fresh one is created for every request (and for every job in queue workers or request in Laravel Octane). Request data is read when the response is rendered, not when the factory is created:
+
+- `$query_params` and `$route_params` only hold what was set with `withQueryParams()`/`withRouteParams()`, and are merged over the request's values in `page_data()`.
+- `$route_name`, `$url` and `$path` are `null` unless you set them, in which case they replace the request's values.
 
 :::tip
 
@@ -206,6 +213,11 @@ Here's the default configuration:
      * The URL where the server side rendering will be done.
      */
     'url' => env('LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL', 'http://localhost:13714/render'),
+
+    /**
+     * The headers of the incoming request that are forwarded to the SSR server.
+     */
+    'forwarded_headers' => ['cookie', 'accept-language', 'user-agent'],
 
     // You may want to change this, if needed.
     // 'bundle' => env('LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_BUNDLE', 'app.js'),

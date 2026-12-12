@@ -30,6 +30,11 @@ module.exports = {
             id: "configuration",
         },
         {
+            type: "doc",
+            label: "Upgrade Guide",
+            id: "upgrade-guide",
+        },
+        {
             type: "category",
             label: "Concepts",
             link: {

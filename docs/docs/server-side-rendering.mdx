@@ -370,6 +370,26 @@ Render Time: 126.259ms
 :::
 
 
+### Request headers and failures
+
+The SSR server receives only the headers of the incoming request listed in `laravext.ssr.forwarded_headers`, which defaults to `['cookie', 'accept-language', 'user-agent']`. The `cookie` header is what the `cookies` argument of the `serve` callback is parsed from. If your entry point needs another header, add it to that list:
+
+```php
+// ./config/laravext.php
+
+return [
+    // the rest of the laravext config
+
+    'ssr' => [
+        // the rest of the laravext.ssr config
+
+        'forwarded_headers' => ['cookie', 'accept-language', 'user-agent', 'x-tenant'],
+    ],
+];
+```
+
+If the SSR server can't be reached, or responds with anything other than a 2xx status, the error is reported (through Laravel's `report()`) and the page is served without SSR, so the user still gets the page and the javascript renders it on the client.
+
 ### Granular Control
 
 Let's say that for some reason you want to deactivate SSR for some routes, or activate it only for some routes. You can do that by setting the `laravext.ssr.enabled` to `'only'` or `'except'`, and then setting the `laravext.ssr.uris` or `laravext.ssr.route_names` to the URIs or route names that should or shouldn't be SSR'd. Internaly, this is checked using the `request()->is(config('laravext.ssr.uris', []))` or `request()->routeIs(config('laravext.ssr.route_names', []))`, respectively.

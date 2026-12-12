@@ -16,6 +16,10 @@ The options parameter is an object that defaults to:
 }
 ```
 
+If `visit` is called while another visit is still loading (e.g. the user clicks a second link before the first page arrives), the previous request is aborted, so only the last page the user asked for is rendered.
+
+If the request fails, either because the server responded with an error status (e.g. 403, 404, 419 or 500) or because of a network failure, the progress bar is finished and a usual page visit to that URL happens, so the browser shows whatever the server returns for it.
+
 :::warning
 
 Important note: the `redirectToUrlIntended` will not work if the [router_url_intended_is_enabled config](/docs/configuration#router-url-intended-is-enabled-router_url_intended_is_enabled) is disabled, as the client side will not receive it.
