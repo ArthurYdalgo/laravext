@@ -22,6 +22,8 @@ Here are some useful links:
 - [Packagist Repo](https://github.com/ArthurYdalgo/laravext-packagist)
 - [React Starter Kit Repo](https://github.com/ArthurYdalgo/laravext-react-starter-kit)
 - [Vue Starter Kit Repo](https://github.com/ArthurYdalgo/laravext-vue-starter-kit)
+- [Laravext for Go Repo](https://github.com/ArthurYdalgo/laravext-go)
+- [Go React Starter Kit Repo](https://github.com/ArthurYdalgo/laravext-go-react-starter-kit)
 - [NPM @laravext/vue3](https://www.npmjs.com/package/@laravext/vue3)
 - [NPM @laravext/react](https://www.npmjs.com/package/@laravext/react)
 - [Youtube](https://www.youtube.com/@laravext)
@@ -34,6 +36,8 @@ The documentation is available at [laravext.dev](https://laravext.dev). It's a c
 ## Installation
 
 Because the installation process is a bit more complex than just running a `composer require` and a `npm install`, you must follow the [quickstart guide](https://laravext.dev/docs/quickstart) on how to install Laravext in your Laravel project. It's a bit long, but I hope it's clear enough.
+
+If you're using [Laravel for Go](https://github.com/laravel/go) instead, the server side comes from [laravext-go](https://github.com/ArthurYdalgo/laravext-go) (`go get github.com/arthurydalgo/laravext-go`), and its README covers the setup. The frontend packages are the same. Check the [Laravel for Go](#laravel-for-go) section below for more.
 
 ## What is Laravext?
 
@@ -185,6 +189,21 @@ Here's an example to how you could use it in a `app.blade.php` file:
 ```
 
 The NavBar component will be rendered and receive the props sent to it in the directive.
+
+## Laravel for Go
+
+Laravext isn't limited to PHP. [laravext-go](https://github.com/ArthurYdalgo/laravext-go) is a port of the server side for [Laravel for Go](https://github.com/laravel/go). It reads the same `resources/js/nexus` structure (embedded in the binary), follows the same file conventions, and sends the same JSON as the PHP package, so `@laravext/react` and `@laravext/vue3` work unchanged. The `Route::laravext()` from the example above becomes:
+
+```go
+// routes/web.go
+func Web(route *routing.Router, cfg *config.Config) {
+	resources.Laravext.Routes(route)
+}
+```
+
+Strands are view functions (`{{strand "NavBar" .NavBar}}`) instead of Blade directives, and the `LARAVEXT_*` environment variables are the same, so a `.env` carries over. Check its [README](https://github.com/ArthurYdalgo/laravext-go#readme) for the setup and the differences from the PHP package.
+
+If you want a working example, the [Go React Starter Kit](https://github.com/ArthurYdalgo/laravext-go-react-starter-kit) is the Go counterpart of the [React Starter Kit](https://github.com/ArthurYdalgo/laravext-react-starter-kit): same React frontend, file for file, with a Go backend serving the same pages and JSON endpoints.
 
 ## Known Issues
 
