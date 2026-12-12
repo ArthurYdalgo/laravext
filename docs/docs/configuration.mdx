@@ -34,7 +34,7 @@ var Laravext = laravext.New(Nexus, func(cfg *laravext.Config) {
 | Setting | Env var | Default |
 | --- | --- | --- |
 | [Root view](#root-view) | `LARAVEXT_ROOT_VIEW` | `app` |
-| [Nexus directory](#nexus-directory) (PHP only) | `LARAVEXT_NEXUS_DIRECTORY` | `resources/js/nexus` |
+| [Nexus directory](#nexus-directory) | `LARAVEXT_NEXUS_DIRECTORY` (PHP only) | `resources/js/nexus` |
 | [Case sensitive](#case-sensitive) | `LARAVEXT_ROUTER_IS_CASE_SENSITIVE` | `false` |
 | [Router cache](#router-cache) (PHP only) | `LARAVEXT_ROUTER_CACHE_DRIVER`, `LARAVEXT_ROUTER_CACHE_IS_ENABLED` | `CACHE_DRIVER` (or `file`), enabled outside `local` and `testing` |
 | [Route naming](#route-naming) | `LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED` | `true` |
@@ -77,17 +77,38 @@ laravext.New(Nexus, func(cfg *laravext.Config) {
 
 ## Nexus directory
 
-:::note[PHP only]
-
-In Go, the nexus directory is the `fs.FS` given to `laravext.New`, usually the embedded `resources/js/nexus`.
-
-:::
-
 The nexus directory is the directory the Laravext router reads to create the routes. You can change it to any directory you want, as long as it's a valid directory in your application.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 ```php
 'nexus_directory' => env('LARAVEXT_NEXUS_DIRECTORY', resource_path('js/nexus')),
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+The nexus directory is the `fs.FS` given to `laravext.New`. The application embeds it in `resources/resources.go`, so the binary carries its routes. To move it, to `resources/js/pages` for example, change the embedded directory and the one given to `fs.Sub`:
+
+```go
+//go:embed all:js/pages
+var nexus embed.FS
+
+var Nexus, _ = fs.Sub(nexus, "js/pages")
+var Laravext = laravext.New(Nexus)
+```
+
+`//go:embed` reads the directory when the binary is built, so there's no environment variable for it. To read the directory from disk instead, pass `os.DirFS`, and ship the directory with the binary:
+
+```go
+var Laravext = laravext.New(os.DirFS("resources/js/pages"))
+```
+
+</TabItem>
+</BackendTabs>
+
+Change the directory in your `nexusResolver` too, such as `./pages/${name}` and `import.meta.glob('./pages/**/*')`, so the frontend finds the pages.
 
 ## Case sensitive
 

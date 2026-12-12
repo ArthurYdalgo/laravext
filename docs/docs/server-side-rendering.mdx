@@ -1,17 +1,18 @@
 import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # Server Side Rending
 
-Laravext offers two ways to server side render you application: a javascript runtime and a blade engine based. If for some reason the need arises, you can even use both at the same time for different routes.
+Laravext offers two ways to server side render you application: a javascript runtime and a view based one. If for some reason the need arises, you can even use both at the same time for different routes.
 
 To sum up, the javascript runtime is quite similar to how [Inertia.js' Server Side Rendering](https://inertiajs.com/server-side-rendering) works. You create a `ssr.(js|ts|jsx|tsx)` file which will be used by a node process to render the page being visited and sending it to the client, where it'll be replaced when the javascript loads up.
 
-The blade engine based is quite similar to how you'd traditionally render a blade view, and the contents are later replaced when the javascript starts running. Although handy, it can become cubersome for complex pages where you'll have to essentially replicate whatever you have for you React or Vue components in blade.
+The view based one is quite similar to how you'd traditionally render a view (Blade, or Go templates in Laravel for Go), and the contents are later replaced when the javascript starts running. Although handy, it can become cubersome for complex pages where you'll have to essentially replicate whatever you have for you React or Vue components in the view.
 
 <sub>**Note:** You can also use the [loading.html file convention](/docs/concepts/file-conventions#loading) for simpler html loadings while your javascript doesn't kick in.</sub>
 
-## Blade Engine Based
+## View based
 
 The view based methods you can use are througly explained in the [Tools/View Directives/Custom skeleton](./tools/blade-directives.mdx#custom-skeleton), [Tools/View Directives/Strands with a skeleton](./tools/blade-directives.mdx#strands-with-a-skeleton), [Tools/Nexus Response/View skeleton](./tools/nexus-response.mdx#view-skeleton) and [Tools/Nexus Response/HTML skeleton](./tools/nexus-response.mdx#html-skeleton) sections of this documentation.
 
@@ -75,7 +76,7 @@ You'll then need to create a file, like `ssr.(js|jsx|ts|tsx)` in your `resources
 
 The `window` object will contain the `__laravext` object, which will contain all the attributes mentioned in the [Concepts/Laravext Prop](/docs/concepts/laravext-prop) section of this doc, such as the file conventions, props, etc. The `cookies` object will contain the cookies sent by the client, so if you use it for something, like for example to keep track of unauthenticated users' language preference, you can use it here (the examples below show how to use it for internationalization using the `i18next`/`vue-i18n` libraries).
 
-The `createLaravextSsrApp` function will receive an object with the following mandatory attributes (assuming you'll make use of the `@nexus` and `@strand` [view directives](./tools/blade-directives.mdx)):
+The `createLaravextSsrApp` function will receive an object with the following mandatory attributes (assuming you'll render a nexus and strands with the [view directives](./tools/blade-directives.mdx)):
 
 -   `nexusResolver`: A function that will receive the name of the nexus component and must return the component. You can use the `resolveComponent` function from the `@laravext/react/tools` or `@laravext/vue3/tools` to help you with that.
 -   `strandsResolver`: A function that will receive the name of the strand component and must return the component. You should use the same `resolveComponent` function as above.
@@ -319,7 +320,10 @@ Modify your `package.json` file to include the `vite build --ssr` command, like 
 }
 ```
 
-### Activate Laravext's SSR in the config file
+### Activate Laravext's SSR
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 In your `./config/laravext.php` file, set the `ssr.enabled` to `true` (or add an environment variable to control it, like `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED`), and set the `ssr.url` to the URL where the server side rendering will be done.
 
@@ -340,9 +344,25 @@ return [
 ];
 ```
 
+</TabItem>
+<TabItem value="go" label="Go">
+
+Set the environment variables in your `.env`. The URL is where the server side rendering will be done:
+
+```bash
+LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED=true
+LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL=http://localhost:13714/render
+```
+
+</TabItem>
+</BackendTabs>
+
 ### Starting you entry point
 
-Now all you have to do is run this artisan command to start the node process that will render the page:
+Now all you have to do is start the node process that will render the page:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 ```bash
 php artisan laravext:start-ssr
@@ -355,6 +375,20 @@ Additionally, you should also stop the process in between deployments, by runnin
 ```bash
 php artisan laravext:stop-ssr
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+Run the SSR bundle that `vite build --ssr` wrote with node (the starter kit has it as `npm run ssr`):
+
+```bash
+node bootstrap/ssr/ssr.js
+```
+
+Make sure you have this command set up in your deployment pipeline, and that you've set it up as a background process with Supervisor, systemd or something similar. Restart it in between deployments, so it renders with the new bundle.
+
+</TabItem>
+</BackendTabs>
 
 :::info
 
@@ -372,7 +406,10 @@ Render Time: 126.259ms
 
 ### Request headers and failures
 
-The SSR server receives only the headers of the incoming request listed in `laravext.ssr.forwarded_headers`, which defaults to `['cookie', 'accept-language', 'user-agent']`. The `cookie` header is what the `cookies` argument of the `serve` callback is parsed from. If your entry point needs another header, add it to that list:
+The SSR server receives only some headers of the incoming request: by default the cookie, accept-language and user-agent headers. The `cookie` header is what the `cookies` argument of the `serve` callback is parsed from. If your entry point needs another header, add it to that list:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 ```php
 // ./config/laravext.php
@@ -390,11 +427,26 @@ return [
 
 If the SSR server can't be reached, or responds with anything other than a 2xx status, the error is reported (through Laravel's `report()`) and the page is served without SSR, so the user still gets the page and the javascript renders it on the client.
 
+</TabItem>
+<TabItem value="go" label="Go">
+
+```bash
+LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS=Cookie,Accept-Language,User-Agent,X-Tenant
+```
+
+If the SSR server can't be reached, responds with anything other than a 2xx status, or takes longer than `cfg.SSR.Timeout` (5 seconds by default, set in the function passed to `laravext.New`), the error is reported and the page is served without SSR, so the user still gets the page and the javascript renders it on the client.
+
+</TabItem>
+</BackendTabs>
+
 ### Granular Control
 
-Let's say that for some reason you want to deactivate SSR for some routes, or activate it only for some routes. You can do that by setting the `laravext.ssr.enabled` to `'only'` or `'except'`, and then setting the `laravext.ssr.uris` or `laravext.ssr.route_names` to the URIs or route names that should or shouldn't be SSR'd. Internaly, this is checked using the `request()->is(config('laravext.ssr.uris', []))` or `request()->routeIs(config('laravext.ssr.route_names', []))`, respectively.
+Let's say that for some reason you want to deactivate SSR for some routes, or activate it only for some routes. A good example of this is when you have a component that "doesn't bahave well" with SSR, and you want to deactivate it for that page. A "real world" example is in the [React example project](https://github.com/ArthurYdalgo/laravext/tree/main/examples/laravel-11-react), where the markdown editor for the `/new` page doesn't work well with SSR, so it's deactivated for that page.
 
-A good example of this is when you have a component that "doesn't bahave well" with SSR, and you want to deactivate it for that page. A "real world" example is in the [React example project](https://github.com/ArthurYdalgo/laravext/tree/main/examples/laravel-11-react), where the markdown editor for the `/new` page doesn't work well with SSR, so it's deactivated for that page, and the `laravext.ssr.enabled` is set to `'except'` and the `laravext.ssr.uris` is set to `['new']`.
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+You can do that by setting the `laravext.ssr.enabled` to `'only'` or `'except'`, and then setting the `laravext.ssr.uris` or `laravext.ssr.route_names` to the URIs or route names that should or shouldn't be SSR'd. Internaly, this is checked using the `request()->is(config('laravext.ssr.uris', []))` or `request()->routeIs(config('laravext.ssr.route_names', []))`, respectively. In the example project, the `laravext.ssr.enabled` is set to `'except'` and the `laravext.ssr.uris` is set to `['new']`.
 
 ```php
 // ./config/laravext.php
@@ -443,3 +495,29 @@ return [
     ],
 ];
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+Call `laravext.WithoutSSR(r)` for the requests that shouldn't be SSR'd, such as in a middleware on their routes:
+
+```go
+// routes/web.go
+type withoutSSR struct{}
+
+func (withoutSSR) Handle(r *web.Request, next web.Next) *web.Response {
+	laravext.WithoutSSR(r)
+
+	return next(r)
+}
+
+func Web(route *routing.Router, cfg *config.Config) {
+	resources.Laravext.Routes(route, laravext.Except("/new"))
+	resources.Laravext.Routes(route.Middleware(withoutSSR{}), laravext.Only("/new"))
+}
+```
+
+To SSR only some routes, enable it and call `WithoutSSR` everywhere else.
+
+</TabItem>
+</BackendTabs>

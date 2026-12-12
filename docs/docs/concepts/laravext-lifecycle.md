@@ -4,7 +4,7 @@ This section will explain how the lifecycle of a Laravel application using Larav
 
 ## First Visit
 
-This is the first visit to your application, and it can be divided into two scenarios: with and without [Javascript Runtime SSR](/docs/server-side-rendering#javascript-runtime). Laravel will return a blade view that contains a `@nexus`/`@[start/end]Nexus`/`@strand`/`@[start/end]Strand` directive, which will be replaced by that URI's component.
+This is the first visit to your application, and it can be divided into two scenarios: with and without [Javascript Runtime SSR](/docs/server-side-rendering#javascript-runtime). The backend will return the root view, which contains a [nexus section and strands](../tools/blade-directives.mdx) that will be replaced by that URI's components.
 
 ### First Visit without Javascript Runtime SSR
 
@@ -12,7 +12,7 @@ This is the first visit to your application, and it can be divided into two scen
 
 ### First Visit with Javascript Runtime SSR
 
-In this case, before Laravel returns the HTML, it will make use of a Node Process to render the page and the React/Vue components, for user experience and SEO purposes.
+In this case, before the backend returns the HTML, it will make use of a Node Process to render the page and the React/Vue components, for user experience and SEO purposes.
 
 ![first-visit-with-javascript-runtime-ssr](/images/network-diagrams/first-visit-with-js-runtime-ssr.png)
 

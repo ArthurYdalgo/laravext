@@ -1,24 +1,44 @@
 import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # Middleware
 
 :::warning 
 
-Important note: remember that this middleware will be executed on the client side and is meant for non-sensitive scenarios, so be aware of any data that should be present in the client. If a middleware is of uttermoust importance, you should use a standard [Laravel middleware](https://laravel.com/docs/11.x/middleware).
+Important note: remember that this middleware will be executed on the client side and is meant for non-sensitive scenarios, so be aware of any data that should be present in the client. If a middleware is of uttermoust importance, you should use a standard server middleware ([Laravel](https://laravel.com/docs/11.x/middleware) or [Laravel for Go](https://laravel.com/go/docs/middleware)).
 
 :::
 
 
 This is an example of a **CLIENT SIDE** middleware [file convention](/docs/concepts/file-conventions). These files are located at `./resources/js/nexus/(global)/(auth)/middleware.(jsx|tsx|js|ts|vue)`.
 
-Although this is present in the example projects it would not be actually used because there's a middleware that is already present in the `./routes/web.php` that redirects the user to the login page if they're not authenticated, as the following:
+Although this is present in the example projects it would not be actually used because there's a server middleware on those routes that redirects the user to the login page if they're not authenticated, as the following:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`./routes/web.php`:
 
 ```php
 Route::laravext("admin",  route_group_attributes: [
     'middleware' => 'auth',
 ], root_view: 'sections.app');
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`routes/web.go`:
+
+```go
+resources.Laravext.Routes(route, laravext.Except("/admin"))
+
+resources.Laravext.Routes(route.Middleware(auth.Authenticate{}), laravext.Only("/admin"))
+```
+
+</TabItem>
+</BackendTabs>
 
 but for now, let's assume it's not there.
 

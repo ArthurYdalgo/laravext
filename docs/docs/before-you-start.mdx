@@ -1,23 +1,49 @@
 import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # Before you start 
 
-This documentation assumes that you have some experience with PHP, Laravel and Javascript, and also that you already have a development environment that meets the requirements to run a Laravel 10 (or later) project using Vite as your bundler, and PHP 8.2 or higher.
+This documentation assumes that you have some experience with Javascript and with either Laravel (PHP) or [Laravel for Go](https://laravel.com/go/docs), and that you already have a development environment that runs one of them, using Vite as your bundler: a Laravel 10 (or later) project with PHP 8.2 or higher, or a Laravel for Go project with Go 1.27 or higher.
 
 ## Starter Kits
 
-Much like when you run a `laravel new` and get the option to scaffold a new project with some basic configurations, Laravext has some starter kits that you can use to start a new project. You can use one of the following commands:
+Much like when you run a `laravel new` and get the option to scaffold a new project with some basic configurations, Laravext has some starter kits that you can use to start a new project.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+You can use one of the following commands:
 
 for React
-```
+```bash
 laravel new my-app --using=arthurydalgo/laravext-react-starter-kit
 ```
 
 for Vue
-```
+```bash
 laravel new my-app --using=arthurydalgo/laravext-vue-starter-kit
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+The [Go React starter kit](https://github.com/ArthurYdalgo/laravext-go-react-starter-kit) has authentication, settings and a dashboard, with the same React frontend as the PHP one:
+
+```bash
+git clone https://github.com/ArthurYdalgo/laravext-go-react-starter-kit my-app
+cd my-app
+cp .env.example .env
+go run . key:generate
+go run . migrate --seed
+npm install
+npm run dev
+```
+
+There's no Vue starter kit for Go yet.
+
+</TabItem>
+</BackendTabs>
 
 ## Disclaimer
 

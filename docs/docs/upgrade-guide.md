@@ -1,5 +1,11 @@
 # Upgrade Guide
 
+:::note[PHP only]
+
+This guide is about the PHP package's releases. Laravel for Go has had no release to upgrade from yet.
+
+:::
+
 ## Upgrading to 2.0 from 1.x
 
 ### Updating dependencies

@@ -1,6 +1,14 @@
+import BackendTabs from '@site/src/components/BackendTabs'
+import TabItem from '@theme/TabItem'
+
 # Shared Props
 
-Shared props are props that you might want to pass to every page in your application. They can be used to pass data that is common to all pages, such as the current user, the application's name, etc. This is done in a similar way to [Inertia.js' shared data](https://inertiajs.com/shared-data). In order to use shared props, for every route, you must create a middleware, such as the example below:
+Shared props are props that you might want to pass to every page in your application. They can be used to pass data that is common to all pages, such as the current user, the application's name, etc. This is done in a similar way to [Inertia.js' shared data](https://inertiajs.com/shared-data). In order to use shared props, for every route, you must set up Laravext's middleware.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+Create a middleware, such as the example below:
 
 ```php
 namespace App\Http\Middleware;
@@ -57,9 +65,38 @@ class Kernel extends HttpKernel
 ```
 <sub>These instructions are for "old" Laravel project structure. If you're using Laravel 11 (or later) with the new structure, check the [official documentation on how to register a middleware in the new way](https://laravel.com/docs/11.x/middleware#registering-middleware)</sub>
 
+</TabItem>
+<TabItem value="go" label="Go">
+
+Give `laravext.Middleware` a `Share` function in `bootstrap/app.go`. It runs before the handler, and an error it returns fails the request:
+
+```go
+// bootstrap/app.go
+Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+	m.Web.Append(auth.Session[models.User]{})
+	m.Web.Append(laravext.Middleware{Share: share})
+},
+
+func share(r *web.Request) (laravext.Props, error) {
+	return laravext.Props{
+		"auth": map[string]any{
+			"user": models.CurrentUser(r),
+		},
+		"motivation": "You have bills to pay",
+		"app_name":   "My App With An Original Name",
+	}, nil
+}
+```
+
+</TabItem>
+</BackendTabs>
+
 After this, you can access this data through the [Laravext prop](/docs/concepts/laravext-prop) in your pages.
 
 Another way to set shared props is by using one of the methods below:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 ```php
 namespace App\SomeNamespace;
@@ -82,3 +119,22 @@ Laravext::withSharedProps([
     'motivation' => 'You have bills to pay',
 ]);
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`laravext.Share` adds a shared prop to the page of the request, from a route group's middleware or a handler:
+
+```go
+func (shareMotivation) Handle(r *web.Request, next web.Next) *web.Response {
+	laravext.Share(r, "app_name", "My App With An Original Name")
+	laravext.Share(r, "motivation", "You have bills to pay")
+
+	return next(r)
+}
+```
+
+It panics if the route doesn't have `laravext.Middleware`.
+
+</TabItem>
+</BackendTabs>

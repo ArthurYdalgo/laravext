@@ -1,26 +1,20 @@
 import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # Quick Start Installation 
 
-This tutorial assumes that you already have a Laravel 10 (or later) project up and running with PHP 8.2, and that you use the vite bundler. These instructions are based on the [examples provided in the laravext repository](https://github.com/ArthurYdalgo/laravext/tree/main/examples).
+This tutorial assumes that you already have a Laravel 10 (or later) project up and running with PHP 8.2, or a [Laravel for Go](https://laravel.com/go/docs) project with Go 1.27, and that you use the vite bundler. The PHP instructions are based on the [examples provided in the laravext repository](https://github.com/ArthurYdalgo/laravext/tree/main/examples), and the Go ones on the [Go React starter kit](https://github.com/ArthurYdalgo/laravext-go-react-starter-kit).
 
 :::tip 
 
-You can also check the starter kits available in [React](https://github.com/ArthurYdalgo/laravext-react-starter-kit) and [Vue](https://github.com/arthurydalgo/laravext-vue-starter-kit), or install them using one of the following commands:
-
-for React
-```
-laravel new my-app --using=arthurydalgo/laravext-react-starter-kit
-```
-
-for Vue
-```
-laravel new my-app --using=arthurydalgo/laravext-vue-starter-kit
-```
+You can also start from one of the [starter kits](./before-you-start.mdx#starter-kits).
 :::
 
-## Composer
+## Backend package
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 First, install the composer package:
 
@@ -28,13 +22,14 @@ First, install the composer package:
 composer require arthurydalgo/laravext
 ```
 
+
 you can also publish the config file to make changes such as default root view, nexus/strands directory, server side rendering, etc:
 
 ```bash
 php artisan vendor:publish --tag=laravext-config
 ```
 
-By default, the `root_view` is set as `sections.app`, which means you should either have that view file, or change the config to fit your needs.
+By default, the `root_view` is set as `app`, which means you should either have that view file, or change the config to fit your needs.
 
 The next step can be done at the end of your `./routes/web.php` file, or in a separated file, such as a `./routes/laravext.php`, for example, and then you can require it at the end of your `./routes/web.php` file. This is recommended, and is explained a little further in the [Tools/Routing/Route Priority](./tools/routing.mdx#route-priority) section of this documentation.
 
@@ -55,6 +50,67 @@ Route::laravext();
 ```
 
 This technically optional, as there're other ways to generate your routes in a more granular way (which you can check at [Tools/Routing](/docs/tools/routing)), but it's entirely up to you on how you want to use it.
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+First, install the Go module:
+
+```bash
+go get github.com/arthurydalgo/laravext-go
+```
+
+Embed the nexus directory, so the binary carries its routes, and the views, for the root view:
+
+```go
+// resources/resources.go
+package resources
+
+import (
+	"embed"
+	"io/fs"
+
+	"github.com/arthurydalgo/laravext-go"
+)
+
+//go:embed views
+var views embed.FS
+
+var Views, _ = fs.Sub(views, "views")
+
+//go:embed all:js/nexus
+var nexus embed.FS
+
+var Nexus, _ = fs.Sub(nexus, "js/nexus")
+
+var Laravext = laravext.New(Nexus)
+```
+
+Then install the package, its middleware and the views in `bootstrap/app.go`. The middleware goes after the session's, so the [shared props](./tools/shared-props.mdx) can read the signed-in user:
+
+```go
+// bootstrap/app.go
+Packages: []laravel.Package{resources.Laravext},
+Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+	m.Web.Append(auth.Session[models.User]{})
+	m.Web.Append(laravext.Middleware{Share: share})
+},
+Views: resources.Views,
+```
+
+and register the pages in `routes/web.go`. A URI can only be registered once, so the order doesn't matter (check [Tools/Routing](./tools/routing.mdx) for how to give a page its own handler or middleware):
+
+```go
+// routes/web.go
+func Web(route *routing.Router, cfg *config.Config) {
+	resources.Laravext.Routes(route)
+}
+```
+
+The settings are read from `LARAVEXT_*` environment variables, so there's no config file to publish. Check the [Configuration](./configuration.mdx) section.
+
+</TabItem>
+</BackendTabs>
 
 ## NPM      
 
@@ -88,7 +144,7 @@ This example also assumes that you have a `bootstrap.(js|ts)` at `./resources/js
 
 Now, you'll need to create an `app.(js|jsx|ts|tsx)` in your `./resources/js` directory. The example below makes use of some npm packages such as i18n, moment, etc. You can remove them and the setup methods if you're not going to use them.
 
-You'll then need to declare a `createLaravextApp` function, and pass an object with (at least) the following properties (assuming you'll make use of the `@nexus` and `@strand` [view directives](./tools/blade-directives.mdx)):
+You'll then need to declare a `createLaravextApp` function, and pass an object with (at least) the following properties (assuming you'll render a nexus and strands in your root view, with the [view directives](./tools/blade-directives.mdx)):
 
 - `nexusResolver`: A function that resolves the nexus components. You can use the `resolveComponent` function from the `@laravext/react/tools` or `@laravext/vue3/tools` package to do so.
 - `strandsResolver`: A function that resolves the strand components. You can use the `resolveComponent` function mentioned above to do so.
@@ -338,7 +394,22 @@ document.addEventListener('DOMContentLoaded', function () {
   </TabItem>
 </FrontendTabs>
 
-You can change the nexus and strands' locations if you want to. Make sure to change the nexus directory in the `./config/laravext.php` file. For more details on how the router works, check the [router section](/docs/concepts/router).
+You can change the nexus and strands' locations if you want to. Make sure to change the nexus directory on the backend too:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+Set `nexus_directory` in the `./config/laravext.php` file.
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+Change the directory embedded in `resources/resources.go`, and the one given to `fs.Sub`.
+
+</TabItem>
+</BackendTabs>
+
+For more details on how the router works, check the [router section](/docs/concepts/router).
 
 ## Vite Configuration
 
@@ -392,7 +463,10 @@ export default function ({ mode }) {
 
 ```
 
-## Blade
+## Root view
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
 
 Assuming you have a `./resources/views/layouts/app.blade.php` file, where a section is inserted, you'll need to insert some blade directives in it.
 
@@ -441,17 +515,78 @@ then, assuming you have a `./resources/views/sections/app.blade.php` (or any oth
 @endsection
 ```
 
-Now if you run 
+</TabItem>
+<TabItem value="go" label="Go">
 
+The root view is `resources/views/app.html`, a Laravel for Go view. It renders the nexus with `{{.Nexus}}`, the page data with `{{.Scripts}}` and the head with `{{.Head}}` (check [Tools/Nexus Response/Head](./tools/nexus-response.mdx#head)):
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        {{vite "resources/css/app.css"}}
+        {{.Head}}
+    </head>
+    <body class="font-sans text-gray-900 antialiased">
+        {{.Nexus}}
+        {{.Scripts}} <!-- This will create a __laravext context variable -->
+        {{viteReactRefresh}} <!-- In case you're using React -->
+
+        {{vite "resources/js/app.jsx"}} <!-- In case you're using React -->
+        {{vite "resources/js/app.js"}} <!-- In case you're using Vue -->
+    </body>
+</html>
 ```
+
+Check [Tools/View Directives](./tools/blade-directives.mdx) for everything the root view receives.
+
+</TabItem>
+</BackendTabs>
+
+Now if you run
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+```bash
 npm run dev
 ```
+
+(alongside your Laravel server, such as `php artisan serve`)
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+```bash
+laravel dev
+```
+
+which starts the Go server, a queue worker and Vite. The starter kit runs the same with `npm run dev`.
+
+</TabItem>
+</BackendTabs>
 
 Everything should be up and running.
 
 ## Nexus Directory
 
-By default, the nexus directory is set as `./resources/js/nexus`. So this is where you should start placing the files that will be used by [Laravext's Router](/docs/concepts/router). You may change this in the `./config/laravext.php` file, assuming you've published the config file.
+By default, the nexus directory is set as `./resources/js/nexus`. So this is where you should start placing the files that will be used by [Laravext's Router](/docs/concepts/router).
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+You may change this in the `./config/laravext.php` file, assuming you've published the config file.
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+It's the directory embedded in `resources/resources.go`. Pages added to it are routes on the next build.
+
+</TabItem>
+</BackendTabs>
 
 You're now ready to start creating your project using the laravext router
 

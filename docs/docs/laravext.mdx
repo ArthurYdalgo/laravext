@@ -2,11 +2,14 @@
 title: 'Laravext'
 ---
 
+import BackendTabs from '@site/src/components/BackendTabs'
+import TabItem from '@theme/TabItem'
+
 ## What is Laravext?
 
 Laravext is a set of tools aimed to assist the development of [Laravel](https://laravel.com/) applications with [React](https://react.dev/) or [Vue](https://vuejs.org/). Its name is (just in case you didn't get it) a mix of Laravel and [Next.js](https://nextjs.org/), although not affiliated or endorsed by any of them. I tried to fit in something that also sounded like "Vue" or "[Inertia.js](https://inertiajs.com/)" in the name, but "Laravext" sounded better, of all the options I thought of. Not that creative, I know. Sue me (just kidding, don't).
 
-You may think of it as a Next.js' file based router inside your Laravel project. There're some methods that slightly remember Inertia.js as well. It offers 3 ways to [dynamically create server-side rendered pages](/docs/server-side-rendering) based on your needs so your application is SEO friendly, one of them in the Inertia.js style, and two of them in the Blade style.
+You may think of it as a Next.js' file based router inside your Laravel project. There're some methods that slightly remember Inertia.js as well. It offers 3 ways to [dynamically create server-side rendered pages](/docs/server-side-rendering) based on your needs so your application is SEO friendly, one of them in the Inertia.js style, and two of them rendered in your views (Blade, or Go templates in Laravel for Go).
 
 ![image](/images/memes/rick-morty-blade-meme.jpg)
 
@@ -32,7 +35,7 @@ Additionally, you might be asking yourself:
 
 Before somebody light up their torches or grab their forks: the following points are my opinions only, based on my personal (in)experiences and troubles. You may disagree with them, and that's fine. Feel free to skip this section.
 
-Inertia.js doesn't have an out-of-the-box file-based routing system like the one Next.js offers. (To the best of my knowledge, at the time of writing). If you want to make it SEO friendly you need to have some kind of access to higher privileges so you can keep a `php artisan inertia:start-ssr` artisan command running through supervisor or something similar (and so does Laravext, but there's also another approach that you can easily use, if needed. Check the [Server Side Rendering](/docs/server-side-rendering) section of the docs for more information), which may not be available in a shared environment (which, although less common, is still a thing). Laravext offers, [along with the Inertia.js style](/docs/server-side-rendering#javascript-runtime), two [other ways](server-side-rendering?id=blade-engine-based) to create server-side rendered pages based on your SEO needs.
+Inertia.js doesn't have an out-of-the-box file-based routing system like the one Next.js offers. (To the best of my knowledge, at the time of writing). If you want to make it SEO friendly you need to have some kind of access to higher privileges so you can keep a `php artisan inertia:start-ssr` artisan command running through supervisor or something similar (and so does Laravext, but there's also another approach that you can easily use, if needed. Check the [Server Side Rendering](/docs/server-side-rendering) section of the docs for more information), which may not be available in a shared environment (which, although less common, is still a thing). Laravext offers, [along with the Inertia.js style](/docs/server-side-rendering#javascript-runtime), two [other ways](./server-side-rendering.mdx#view-based) to create server-side rendered pages based on your SEO needs.
 
 Next.js offers server-side rendering of React components, and a great routing system, but I (personally) don't like their caching strategy, and for my use cases there was the need to slap a `"use client"` for a lot of your pages. I felt a really degraded developer experience while using it, so for me it'd make sense to have a way of being 'use client' by default, and 'use server' when needed. I have other points about it, but I feel that the ["Why I Won't Use Next.js" article](https://www.epicweb.dev/why-i-wont-use-nextjs) from Kent C. Dodds summarizes most of what I mean way better than I could. It's a good reading if you're interested. 
 
@@ -45,7 +48,7 @@ Your tool choice matters much less than your skill at using the tool to accompli
 ## Who is it for?
 
 My take is that you might be interested in using Laravext if you fall into one or more of the following categories:
-- you want to have a file-based routing system like Next.js (because you don't want to use react/vue router, or declare them all in your `web.php` file)
+- you want to have a file-based routing system like Next.js (because you don't want to use react/vue router, or declare them all in your routes file)
 - you don't want to set up a separate project for your frontend (like Next.js or Nuxt.js)
 - you want some kind of flexibility to sometimes have a partially server-side rendered page for SEO purposes (and don't want to use Inertia.js)
 - you don't like the way Next.js handles their caching strategy
@@ -125,19 +128,41 @@ Using the following structure (the example uses .jsx files, but you may also use
     # The rest of your pages
 ```
 
-and inserting the following inside the `routes/web.php`:
+and registering them in your routes file:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`routes/web.php`:
 
 ```php
 Route::laravext();
 ```
 
+</TabItem>
+<TabItem value="go" label="Go">
+
+`routes/web.go`:
+
+```go
+resources.Laravext.Routes(route)
+```
+
+</TabItem>
+</BackendTabs>
+
 automagically registers the routes of your application (the resulting URIs are displayed next to each page.jsx as example). [Next.js' file conventions](https://nextjs.org/docs/app/building-your-application/routing#file-conventions) can also be applied, such as middlewares, layouts, error, etc. You can have granular control in a Inertia-styled approach about what happens before a route is rendered, if needed (check the [Tools/Nexus Response](/docs/tools/nexus-response) documentation section for more details).
 
-A blade view (either the default one set in the config or specified one when the `Route::laravext()` is called and a `root_view` parameter is sent) is then rendered by the blade template engine. This view must contain what is called a `@nexus` blade directive (which you can read about at [Tools/View Directives](./tools/blade-directives.mdx)), where the react component will be rendered. There're other ways render a nexus that are covered in the [Tools/Routing](/docs/tools/routing) and [Tools/Nexus Response](/docs/tools/nexus-response).
+A root view (either the default one set in the config or one set for the route) is then rendered on the server. This view must contain what is called a nexus section (which you can read about at [Tools/View Directives](./tools/blade-directives.mdx)), where the react component will be rendered. There're other ways render a nexus that are covered in the [Tools/Routing](/docs/tools/routing) and [Tools/Nexus Response](/docs/tools/nexus-response).
 
-Additionally, in case you have components that are common to multiple pages, such as navbars, you can use the `@strand('Path/To/NavBar')` directive alongside a `@nexus`, which will use the name as a path to find a react component inside the `resources/js/strands` (which is customizable). The previous example would load a `NavBar.jsx` from the `resources/js/strands/Path/To` directory.
+Additionally, in case you have components that are common to multiple pages, such as navbars, you can render a strand alongside the nexus, which will use its name as a path to find a react component inside the `resources/js/strands` (which is customizable). A `Path/To/NavBar` strand would load a `NavBar.jsx` from the `resources/js/strands/Path/To` directory.
 
-Here's an example to how you could use it in a `app.blade.php` file:
+Here's an example to how you could use it in the root view:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`resources/views/app.blade.php`:
 
 ```php
 <x-guest-layout>
@@ -150,6 +175,25 @@ Here's an example to how you could use it in a `app.blade.php` file:
 
 </x-guest-layout>
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`resources/views/app.html`:
+
+```html
+<body>
+    {{strand "NavBar" "some" "data"}}
+
+    ...
+
+    {{.Nexus}}
+    {{.Scripts}}
+</body>
+```
+
+</TabItem>
+</BackendTabs>
 
 The NavBar component will be rendered and receive the props sent to it in the directive.
 

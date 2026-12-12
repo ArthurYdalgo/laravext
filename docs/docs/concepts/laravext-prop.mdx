@@ -1,5 +1,6 @@
 import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # Laravext Prop
 
@@ -79,13 +80,37 @@ Other than that, there're also other props which are related to the [File Conven
 
 ## Shared Props
 
-The `laravext.shared_props` property will contain whatever you defined in your `HandleLaravextRequests` to be the shared data. By default, when declaring this middleware and extending the `\Laravext\Middlweware`, it will contain a
+The `laravext.shared_props` property will contain whatever you defined to be the shared data.
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+That's what your `HandleLaravextRequests` middleware shares. By default, when declaring this middleware and extending the `\Laravext\Middleware`, it will contain a
 
 ```php
 'auth' => [
   'user' => $request->user(),
 ]
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+That's what `laravext.Middleware.Share` returns, plus what middleware and handlers add with `laravext.Share`. Nothing is shared by default. The starter kit shares the signed-in user like this:
+
+```go
+// bootstrap/app.go
+func share(r *web.Request) (laravext.Props, error) {
+	return laravext.Props{
+		"auth": map[string]any{
+			"user": models.CurrentUser(r),
+		},
+	}, nil
+}
+```
+
+</TabItem>
+</BackendTabs>
 
 Check the [Shared Props](/docs/tools/shared-props) page for more details.
 

@@ -1,6 +1,7 @@
 import Tabs from '@theme/Tabs'
 import FrontendTabs from '@site/src/components/FrontendTabs'
 import TabItem from '@theme/TabItem'
+import BackendTabs from '@site/src/components/BackendTabs'
 
 # File Conventions
 
@@ -222,9 +223,14 @@ Defining a `loading.html` will make it's content be used by the [nexus section](
 <div class="your-really-cool-spinner"></div>
 ```
 
-### Blade Template
+### View template
 
-Because using only html can limit how complex your skeleton can be, you can call the `@startNexus` and `@endNexus` in your `resouces/views/sections/app.blade.php` (or use the [Javascript Runtime server side rendering](/docs/server-side-rendering#javascript-runtime)), like the example below:
+Because using only html can limit how complex your skeleton can be, you can open and close the nexus section yourself in your root view, and put a [custom skeleton](../tools/blade-directives.mdx#custom-skeleton) between them (or use the [Javascript Runtime server side rendering](/docs/server-side-rendering#javascript-runtime)), like the example below:
+
+<BackendTabs>
+<TabItem value="php" label="PHP">
+
+`resources/views/sections/app.blade.php`:
 
 ```php
 @extends('layouts.app')
@@ -234,6 +240,23 @@ Because using only html can limit how complex your skeleton can be, you can call
     @endNexus
 @endsection
 ```
+
+</TabItem>
+<TabItem value="go" label="Go">
+
+`resources/views/app.html`:
+
+```html
+<body>
+    {{.NexusStart}}
+        Hold up, {{with user}}{{.Name}}{{else}}stranger{{end}}...
+    {{.NexusEnd}}
+    {{.Scripts}}
+</body>
+```
+
+</TabItem>
+</BackendTabs>
 
 Anything between them will be server-side rendered and displayed to the user until the javascript is loaded. Remember that anything in between those two directives will be cleared when the content of the page component is loaded.
 
